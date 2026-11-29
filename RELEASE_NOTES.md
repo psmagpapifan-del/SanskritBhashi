@@ -6,6 +6,10 @@ This file tracks all bug fixes, improvements, and features implemented across ap
 
 ## [Unreleased] - 2026-11-18
 
+### Feature: ISO 15919 transliteration option (2026-11-29)
+- **Feature [scripts]:** `src/lib/transliterate.ts`, `src/components/LanguageSelector.tsx` — the transliteration setting now offers ISO 15919 alongside Devanagari, IAST, Katakana and French phonetic (requested on r/sanskrit). Strict ISO for Sanskrit: ṛ ṝ ḷ → r̥ r̥̄ l̥, anusvāra ṃ → ṁ, e o → ē ō; everything else matches IAST.
+- **Tests:** unit test for the ISO mapping.
+
 ### SEO: AdSense "low-value content" follow-up (2026-11-28)
 - **SEO [Gita]:** `src/pages/[lang]/modules/gita/shloka/[ref].astro`, `src/pages/sitemap.xml.ts` — Japanese and Spanish shloka pages (242) are now `noindex, follow` and out of the sitemap; English and Hindi shloka pages (242) stay indexed. Fewer near-identical translated pages read less like mass-produced content; the ja/es pages remain available to visitors.
 - **Feature [trust]:** `src/lib/reviews.ts`, `src/layouts/Layout.astro` — a "Reviewed by Prashant Solanki on <date>" line appears at the bottom of pages the owner has actually reviewed. The list starts empty and is filled only with real reviews.

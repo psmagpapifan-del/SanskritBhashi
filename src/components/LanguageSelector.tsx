@@ -18,6 +18,7 @@ const interfaceLanguages = [
 const transliterations = [
   { code: "devanagari", name: "Devanagari (देवनागरी)" },
   { code: "iast", name: "English (IAST Transliteration)" },
+  { code: "iso", name: "ISO 15919" },
   { code: "japanese", name: "Japanese (Katakana)" },
   { code: "french", name: "French (Phonétique)" },
 ];

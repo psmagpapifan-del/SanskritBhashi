@@ -1,16 +1,16 @@
 /**
- * transliterate — converts Sanskrit text between the four scripts offered by
- * the "Transliteration Script" setting: Devanagari, IAST, Japanese Katakana
- * and French phonetic spelling.
+ * transliterate — converts Sanskrit text between the scripts offered by the
+ * "Transliteration Script" setting: Devanagari, IAST, ISO 15919, Japanese
+ * Katakana and French phonetic spelling.
  *
  * Devanagari is the source of truth for quiz content. Everything here is pure
  * (no DOM, no storage) so it can be unit-tested; the React hook lives in
  * useScript.ts.
  */
 
-export type Script = "devanagari" | "iast" | "japanese" | "french";
+export type Script = "devanagari" | "iast" | "iso" | "japanese" | "french";
 
-export const SCRIPTS: readonly Script[] = ["devanagari", "iast", "japanese", "french"];
+export const SCRIPTS: readonly Script[] = ["devanagari", "iast", "iso", "japanese", "french"];
 
 export function isScript(v: unknown): v is Script {
   return typeof v === "string" && (SCRIPTS as readonly string[]).includes(v);
@@ -351,6 +351,7 @@ export function fromIast(text: string, script: Script): string {
   if (script === "iast") return text;
   return text.replace(/[^\s]+/g, (word) => {
     if (script === "devanagari") return iastToDevanagari(word);
+    if (script === "iso") return iastToIso(word);
     if (script === "japanese") return iastToKatakana(word);
     const fr = iastToFrench(word);
     return /^\p{Lu}/u.test(word) ? fr.charAt(0).toUpperCase() + fr.slice(1) : fr;
@@ -439,3 +440,21 @@ export function iastToPlain(iast: string): string {
 
 /** Devanagari → plain roman (see iastToPlain). */
 export const devanagariToPlain = (text: string) => iastToPlain(devanagariToIast(text));
+
+/**
+ * IAST → ISO 15919 (strict). For Sanskrit the two differ only in: ṛ ṝ ḷ ḹ → r̥ r̥̄ l̥ l̥̄ (ISO keeps ṛ for
+ * the retroflex flap ड़), anusvāra ṃ → ṁ, and e o → ē ō (ISO marks length because other Indic
+ * languages have short e/o). The diphthongs ai and au are unchanged.
+ */
+export function iastToIso(text: string): string {
+  return text
+    .normalize("NFC")
+    .replace(/ṝ/g, "r\u0325\u0304").replace(/Ṝ/g, "R\u0325\u0304")
+    .replace(/ṛ/g, "r\u0325").replace(/Ṛ/g, "R\u0325")
+    .replace(/ḹ/g, "l\u0325\u0304").replace(/Ḹ/g, "L\u0325\u0304")
+    .replace(/ḷ/g, "l\u0325").replace(/Ḷ/g, "L\u0325")
+    .replace(/ṃ/g, "ṁ").replace(/Ṃ/g, "Ṁ")
+    .replace(/e/g, "ē").replace(/E/g, "Ē")
+    .replace(/o/g, "ō").replace(/O/g, "Ō")
+    .normalize("NFC");
+}

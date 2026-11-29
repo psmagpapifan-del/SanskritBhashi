@@ -59,3 +59,14 @@ test("renderSanskrit latinSanskrit converts IAST sandhi splits and vigraha only"
   assert.equal(renderSanskrit("Deva + Ālayaḥ (Dīrgha Sandhi)", "iast", o), "Deva + Ālayaḥ (Dīrgha Sandhi)");
   assert.equal(renderSanskrit("Sea / Ocean", "devanagari", o), "Sea / Ocean");
 });
+
+test("ISO 15919: differs from IAST only in vocalic r/l, anusvara and long e/o", async () => {
+  const { iastToIso, renderSanskrit, isScript } = await import("../../src/lib/transliterate.ts");
+  assert.ok(isScript("iso"));
+  assert.equal(iastToIso("kṛṣṇa"), "kr̥ṣṇa");
+  assert.equal(iastToIso("pitṝn"), "pitr̥̄n");
+  assert.equal(iastToIso("kḷpta"), "kl̥pta");
+  assert.equal(iastToIso("saṃskṛtam"), "saṁskr̥tam");
+  assert.equal(iastToIso("devaiḥ oṃ kauravāḥ"), "dēvaiḥ ōṁ kauravāḥ"); // ai and au unchanged
+  assert.equal(renderSanskrit("कर्मण्येवाधिकारस्ते मा फलेषु कदाचन ।", "iso"), "karmaṇyēvādhikārastē mā phalēṣu kadācana |");
+});

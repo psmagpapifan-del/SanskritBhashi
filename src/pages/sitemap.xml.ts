@@ -5,6 +5,7 @@ import { gitaLocales } from "../lib/gita/content";
 import { learnArticles } from "../lib/learnArticles";
 import { PROBLEMS, PROBLEM_LOCALES } from "../lib/gita/problems";
 import { ALL_SHLOKA_REFS, shlokaSlug } from "../lib/gita/shlokaPages";
+import { ALL_LESSONS, LESSON_LOCALES } from "../lib/ncertLessonPages";
 
 export const prerender = true;
 
@@ -28,8 +29,10 @@ const gitaRoute = (route: string): readonly string[] | undefined => {
   const m = route.match(/^\/modules\/gita\/adhyaya-(\d+)$/);
   return m ? gitaLocales(Number(m[1])) : undefined;
 };
+/** NCERT lesson pages (/modules/school-prep/class-7/lesson-1) exist in English and Hindi only. */
+const isLessonRoute = (route: string) => /^\/modules\/school-prep\/class-\d+\/./.test(route);
 const localesFor = (route: string): readonly string[] =>
-  ENGLISH_ONLY.has(route) ? ["en"] : gitaRoute(route) ?? LOCALES;
+  ENGLISH_ONLY.has(route) ? ["en"] : isLessonRoute(route) ? LESSON_LOCALES : gitaRoute(route) ?? LOCALES;
 
 /**
  * <lastmod> dates. Bing in particular uses them to decide what to recrawl, and Google uses them when they
@@ -37,10 +40,11 @@ const localesFor = (route: string): readonly string[] =>
  * SITE_UPDATED covers pages without a more specific date (it changes when the shared layout or menu does).
  */
 const SITE_UPDATED = "2026-11-21";
+const LESSONS_UPDATED = "2026-12-03"; // one page per NCERT lesson
 const GITA_UPDATED = "2026-11-21"; // all 18 chapters translated into Japanese and Spanish
 const ARTICLE_UPDATED = new Map(learnArticles.map((a) => [`/learn/${a.slug}`, a.updated]));
 const lastmodFor = (route: string) =>
-  route.startsWith("/modules/gita") ? GITA_UPDATED : ARTICLE_UPDATED.get(route) ?? SITE_UPDATED;
+  route.startsWith("/modules/gita") ? GITA_UPDATED : isLessonRoute(route) ? LESSONS_UPDATED : ARTICLE_UPDATED.get(route) ?? SITE_UPDATED;
 
 const pageFiles = Object.keys(import.meta.glob("./\\[lang\\]/**/*.astro"));
 
@@ -57,6 +61,7 @@ const routes = pageFiles
   .concat(GITA_AVAILABLE.map((n) => `/modules/gita/${adhyayaSlug(n)}`))
   .concat(PROBLEMS.map((p) => `/modules/gita/help/${p.slug}`))
   .concat(ALL_SHLOKA_REFS.map((ref) => `/modules/gita/shloka/${shlokaSlug(ref)}`))
+  .concat(ALL_LESSONS.map((l) => `/modules/school-prep/${classSlug(l.cls)}/${l.slug}`))
   .sort();
 
 const priorityFor = (route: string) => {

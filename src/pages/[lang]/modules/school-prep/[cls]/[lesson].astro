@@ -1,0 +1,115 @@
+---
+export const prerender = true;
+import Layout from "../../../../../layouts/Layout.astro";
+import { getTranslation } from "../../../../../lib/i18n";
+import { BOOK_LATIN, classSlug } from "../../../../../lib/ncertClasses";
+import { ncertPageText } from "../../../../../lib/ncertPageText";
+import { devanagariToIast } from "../../../../../lib/transliterate";
+import {
+  ALL_LESSONS, LESSON_LOCALES, lessonDescription, lessonNeighbours, lessonPath, lessonSummary, lessonTitle, lessonUi, shuffledOptions,
+  type Lesson, type LessonLang,
+} from "../../../../../lib/ncertLessonPages";
+
+export function getStaticPaths() {
+  // Web-only search landing pages; the app (shipped over the air) already has every question in the class quiz.
+  if (String(import.meta.env.CAPACITOR_BUILD) === "true") return [];
+  return LESSON_LOCALES.flatMap((lang) =>
+    ALL_LESSONS.map((l) => ({ params: { lang, cls: classSlug(l.cls), lesson: l.slug }, props: { l } }))
+  );
+}
+
+const lang = Astro.params.lang as LessonLang;
+const { l } = Astro.props as { l: Lesson };
+const t = getTranslation(lang);
+const pt = ncertPageText(lang);
+const ui = lessonUi[lang];
+const { prev, next } = lessonNeighbours(l);
+const title = lessonTitle(lang, l);
+const description = lessonDescription(lang, l);
+const summary = lessonSummary(lang, l);
+const classUrl = `/${lang}/modules/school-prep/${classSlug(l.cls)}`;
+const bookLatin = BOOK_LATIN[l.book] ?? l.book;
+const SITE = "https://sanskritbhashi.com";
+
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "Quiz",
+  "name": title.replace(/ \| Sanskritbhashi$/, ""),
+  "description": description,
+  "url": `${SITE}${lessonPath(lang, l)}`,
+  "inLanguage": ["sa", lang],
+  "educationalLevel": `CBSE Class ${l.cls}`,
+  "about": { "@type": "Thing", "name": `NCERT ${bookLatin}, Class ${l.cls}, Lesson ${l.num}: ${l.topic.title}` },
+  "isPartOf": { "@type": "Course", "name": `NCERT Sanskrit Class ${l.cls}`, "url": `${SITE}${classUrl}` },
+  "hasPart": l.topic.questions.map((q) => ({
+    "@type": "Question",
+    "eduQuestionType": "Multiple choice",
+    "text": q.verse ? `${q.verse} — ${q.prompt}` : q.prompt,
+    "acceptedAnswer": { "@type": "Answer", "text": q.options[0] },
+    "suggestedAnswer": q.options.slice(1).map((o) => ({ "@type": "Answer", "text": o })),
+  })),
+};
+---
+
+<Layout lang={lang} title={title} description={description} showAds={false} locales={[...LESSON_LOCALES]}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(schema)} />
+  <div class="w-full space-y-6">
+    <nav aria-label="Breadcrumb" class="text-xs font-semibold text-charcoal/70 font-latin">
+      <ol class="flex flex-wrap items-center gap-1.5">
+        <li><a href={`/${lang}/modules/school-prep`} class="hover:text-brand-700 dark:hover:text-brand-300">{t.schoolPrep.title}</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href={classUrl} class="hover:text-brand-700 dark:hover:text-brand-300">{pt.classLabel(l.cls)}</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" class="text-charcoal">{ui.lesson(l.num)}</li>
+      </ol>
+    </nav>
+
+    <header class="bg-linear-to-r from-brand-500 to-accent-500 rounded-3xl p-6 md:p-8 text-on-brand shadow-md space-y-2">
+      <p class="text-xs font-black uppercase tracking-widest font-latin">
+        {pt.classLabel(l.cls)} · <span lang="sa" class="font-sanskrit normal-case tracking-normal">{l.book}</span> ({bookLatin}) · {ui.lesson(l.num)}
+      </p>
+      <h1 class="text-2xl md:text-3xl font-bold font-latin">
+        <span lang="sa" class="font-sanskrit">{l.topic.title}</span>
+      </h1>
+      <p lang="sa-Latn" class="text-sm italic font-latin">{devanagariToIast(l.topic.title)}</p>
+    </header>
+
+    <section aria-labelledby="about" class="bg-brand-50 dark:bg-zinc-900 border border-brand-100 dark:border-zinc-800 rounded-3xl p-6 space-y-2">
+      <h2 id="about" class="text-sm font-black uppercase tracking-widest text-brand-600 font-latin">{ui.about}</h2>
+      <p class="text-base md:text-lg text-charcoal leading-relaxed font-latin">{summary}</p>
+      <p class="text-sm text-charcoal/80 font-latin">{ui.count(l.topic.questions.length)}</p>
+    </section>
+
+    <section aria-labelledby="qa" class="space-y-3">
+      <h2 id="qa" class="text-xl font-bold text-charcoal font-latin">{ui.qa}</h2>
+      <p class="text-sm text-charcoal/80 font-latin">{ui.qaNote}</p>
+      <ol class="space-y-3" lang="en" data-lesson-questions>
+        {l.topic.questions.map((q, qi) => (
+          <li class="bg-white dark:bg-zinc-900 border border-brand-100 dark:border-zinc-800 rounded-2xl p-5 space-y-3">
+            {q.verse && <p lang="sa" class="font-sanskrit text-lg text-charcoal leading-relaxed whitespace-pre-line">{q.verse}</p>}
+            <p class="font-semibold text-charcoal font-latin">{qi + 1}. {q.prompt}</p>
+            <ol class="grid sm:grid-cols-2 gap-2 list-[upper-alpha] pl-6 text-sm text-charcoal/90 font-latin">
+              {shuffledOptions(q.options, q.id).map((o) => <li>{o.text}</li>)}
+            </ol>
+            <details class="text-sm font-latin">
+              <summary class="cursor-pointer font-bold text-brand-600" lang={lang}>{ui.hint}</summary>
+              <p class="mt-2 text-charcoal/90">{q.hint}</p>
+            </details>
+            <details class="text-sm font-latin" data-answer>
+              <summary class="cursor-pointer font-bold text-brand-600" lang={lang}>{ui.showAnswer}</summary>
+              <p class="mt-2 text-charcoal"><strong lang={lang}>{ui.answer}:</strong> {q.options[0]}</p>
+              <p class="mt-1 text-charcoal/80 leading-relaxed">{q.explanation}</p>
+            </details>
+          </li>
+        ))}
+      </ol>
+      <a href={`${classUrl}?topic=${l.topic.id}`} data-practise class="inline-block px-5 py-3 rounded-2xl bg-brand-500 text-on-brand text-sm font-bold shadow-sm hover:shadow-md transition-shadow font-latin">{ui.practise}</a>
+    </section>
+
+    <nav aria-label={`${ui.prev} / ${ui.next}`} class="flex flex-wrap justify-between gap-3 pt-2">
+      {prev ? <a href={lessonPath(lang, prev)} class="px-4 py-2 rounded-2xl border border-brand-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold text-brand-600 hover:border-brand-500 font-latin">← {ui.prev}: <span lang="sa" class="font-sanskrit">{prev.topic.title}</span></a> : <span />}
+      {next && <a href={lessonPath(lang, next)} class="px-4 py-2 rounded-2xl border border-brand-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-bold text-brand-600 hover:border-brand-500 font-latin">{ui.next}: <span lang="sa" class="font-sanskrit">{next.topic.title}</span> →</a>}
+    </nav>
+    <p class="text-sm font-latin"><a href={classUrl} class="font-semibold text-brand-600 hover:underline">← {ui.allLessons(l.cls)}</a></p>
+  </div>
+</Layout>

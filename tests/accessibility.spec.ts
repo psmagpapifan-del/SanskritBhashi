@@ -25,6 +25,8 @@ const PAGES = [
   { name: "GitaHelpAngerHI", path: "/hi/modules/gita/help/anger" },
   { name: "GitaShloka", path: "/en/modules/gita/shloka/2-47" },
   { name: "GitaShlokaJA", path: "/ja/modules/gita/shloka/12-13" },
+  { name: "NcertLesson", path: "/en/modules/school-prep/class-7/lesson-1" },
+  { name: "NcertLessonHI", path: "/hi/modules/school-prep/class-11/bhaswati-lesson-3" },
 ];
 
 test.describe("Accessibility Testing", () => {

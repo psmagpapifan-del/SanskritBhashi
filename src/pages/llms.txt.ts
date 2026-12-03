@@ -65,6 +65,8 @@ Every page exists in four languages: replace \`/en/\` in a URL with \`/hi/\`, \`
 ## NCERT School Prep by class
 ${classes.join("\n")}
 
+Every NCERT lesson also has its own page in English and Hindi, with all its questions, hints, answers and explanations: ${SITE}/en/modules/school-prep/class-7/lesson-1 (classes with two textbooks name the book: ${SITE}/en/modules/school-prep/class-11/bhaswati-lesson-1).
+
 ## Gita for Students by adhyaya
 ${gita.join("\n")}
 

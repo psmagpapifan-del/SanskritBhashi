@@ -6,6 +6,12 @@ This file tracks all bug fixes, improvements, and features implemented across ap
 
 ## [Unreleased] - 2026-11-18
 
+### Feature: one page per NCERT lesson (2026-12-03)
+- **Feature / SEO [School Prep]:** `src/pages/[lang]/modules/school-prep/[cls]/[lesson].astro`, `src/lib/ncertLessonPages.ts`, `src/lib/ncert/summariesHi.ts` — 105 lessons × English and Hindi = 210 new pages (e.g. `/en/modules/school-prep/class-7/lesson-1`, `/hi/modules/school-prep/class-11/bhaswati-lesson-1`). Each shows the lesson summary and every question with its options; the hint and the answer with its explanation sit behind "Hint" and "Show answer". Titles match how students search ("Class 7 Sanskrit Chapter 1 Question Answer", "कक्षा 7 संस्कृत पाठ 1 प्रश्न उत्तर"); Quiz JSON-LD. Search Console showed the class pages as "Crawled – currently not indexed": crawlers saw only a list of lesson names, since the questions load inside the quiz.
+- **SEO:** `src/pages/[lang]/modules/school-prep/[cls].astro` — the English and Hindi class pages link each lesson to its page; `sitemap.xml` (en/hi only) and `llms.txt` list them.
+- **App:** web only; the app bundle leaves these pages out and its class pages are unchanged, so no OTA update is needed.
+- **Tests:** unit tests (unique URLs, Hindi summary for every lesson, title/description lengths); TC-10–12; axe on an English and a Hindi lesson page.
+
 ### Feature: ISO 15919 transliteration option (2026-11-29)
 - **Feature [scripts]:** `src/lib/transliterate.ts`, `src/components/LanguageSelector.tsx` — the transliteration setting now offers ISO 15919 alongside Devanagari, IAST, Katakana and French phonetic (requested on r/sanskrit). Strict ISO for Sanskrit: ṛ ṝ ḷ → r̥ r̥̄ l̥, anusvāra ṃ → ṁ, e o → ē ō; everything else matches IAST.
 - **Tests:** unit test for the ISO mapping.

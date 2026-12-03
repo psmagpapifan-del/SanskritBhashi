@@ -228,3 +228,46 @@ test.describe("Sanskritbhashi Comprehensive End-to-End Test Suite", () => {
     expect(isTelemetrySent).toBe(true);
   });
 });
+
+test.describe("NCERT lesson pages", () => {
+  test("TC-10: a lesson page shows every question with hidden hints and answers, and links to the quiz", async ({ page }) => {
+    await page.goto("/en/modules/school-prep/class-7/lesson-1");
+    await expect(page).toHaveTitle("Class 7 Sanskrit Chapter 1 Question Answer: Vande Bharatamataram");
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://sanskritbhashi.com/en/modules/school-prep/class-7/lesson-1");
+    await expect(page.locator("h1")).toContainText("वन्दे भारतमातरम्");
+    await expect(page.locator("[data-lesson-questions] > li")).toHaveCount(8);
+    // The answer is in the page for search engines, but closed until the student opens it.
+    const answer = page.locator("[data-answer]").first();
+    await expect(answer.locator("p").first()).toBeHidden();
+    await answer.locator("summary").click();
+    await expect(answer.locator("p").first()).toContainText("Bankimchandra Chattopadhyay");
+    await expect(page.locator("[data-practise]")).toHaveAttribute("href", "/en/modules/school-prep/class-7?topic=c7-01");
+    await expect(page.getByRole("link", { name: /Next lesson/ })).toHaveAttribute("href", "/en/modules/school-prep/class-7/lesson-2");
+    const langs = await page.locator('link[rel="alternate"][hreflang]').evaluateAll((els) => els.map((e) => e.getAttribute("hreflang")));
+    expect(langs.sort()).toEqual(["en", "hi", "x-default"]);
+    const schema = await page.locator('script[type="application/ld+json"]').evaluateAll((els) =>
+      els.map((e) => JSON.parse(e.textContent || "{}")).find((s) => s["@type"] === "Quiz"));
+    expect(schema.hasPart).toHaveLength(8);
+    expect(schema.hasPart[0].acceptedAnswer.text).toBe("Bankimchandra Chattopadhyay");
+  });
+
+  test("TC-11: Hindi lesson pages and class pages link to each other; two-book classes name the book", async ({ page }) => {
+    await page.goto("/hi/modules/school-prep/class-11");
+    await expect(page.locator('main ol a[href="/hi/modules/school-prep/class-11/bhaswati-lesson-1"]')).toBeVisible();
+    await page.goto("/hi/modules/school-prep/class-11/shashvati-lesson-2");
+    await expect(page).toHaveTitle(/कक्षा 11 संस्कृत शाश्वती पाठ 2 प्रश्न उत्तर/);
+    await expect(page.locator("#about + p")).toContainText("बोधिसत्त्व");
+    await expect(page.getByRole("link", { name: /कक्षा 11 के सभी पाठ/ })).toHaveAttribute("href", "/hi/modules/school-prep/class-11");
+    // Japanese and Spanish class pages keep the in-page quiz links.
+    await page.goto("/ja/modules/school-prep/class-7");
+    await expect(page.locator('main ol a[href="?topic=c7-01"]')).toBeVisible();
+  });
+
+  test("TC-12: the sitemap lists lesson pages in English and Hindi only", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    expect(xml).toContain("<loc>https://sanskritbhashi.com/en/modules/school-prep/class-10/lesson-5</loc>");
+    expect(xml).toContain("<loc>https://sanskritbhashi.com/hi/modules/school-prep/class-12/shashvati-lesson-11</loc>");
+    expect(xml).not.toContain("/ja/modules/school-prep/class-7/lesson-1");
+  });
+});

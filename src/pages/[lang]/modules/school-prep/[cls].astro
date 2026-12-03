@@ -11,6 +11,7 @@ import Class12Quiz from "../../../../components/ncert/Class12Quiz";
 import { getTranslation } from "../../../../lib/i18n";
 import { NCERT_CLASSES, booksFor, chaptersFor, classSlug, BOOK_LATIN } from "../../../../lib/ncertClasses";
 import { ncertPageText } from "../../../../lib/ncertPageText";
+import { LESSON_LOCALES, lessonForTopic, lessonPath } from "../../../../lib/ncertLessonPages";
 import { GraduationCap } from "lucide-react";
 
 export function getStaticPaths() {
@@ -32,6 +33,12 @@ const title = pt.title(n, books.join(", "));
 const description = pt.desc(n, booksLabel, chapters.length, questionCount);
 const SITE = "https://sanskritbhashi.com";
 const url = `${SITE}/${lang}/modules/school-prep/${classSlug(n)}`;
+// English and Hindi have one page per lesson (web only; the app bundle leaves them out).
+const hasLessonPages = (LESSON_LOCALES as readonly string[]).includes(lang) && String(import.meta.env.CAPACITOR_BUILD) !== "true";
+const lessonHref = (id: string) => {
+  const l = hasLessonPages ? lessonForTopic(id) : undefined;
+  return l ? lessonPath(lang, l) : `?topic=${id}`;
+};
 
 const courseSchema = {
   "@context": "https://schema.org",
@@ -46,7 +53,7 @@ const courseSchema = {
     "@type": "LearningResource",
     "name": `${c.text}: ${c.title}`,
     "description": c.summary,
-    "url": `${url}?topic=${c.id}`,
+    "url": hasLessonPages ? `${SITE}${lessonHref(c.id)}` : `${url}?topic=${c.id}`,
   })),
 };
 
@@ -105,7 +112,7 @@ const courseSchema = {
       <ol class="grid md:grid-cols-2 gap-x-6 gap-y-1.5 text-xs md:text-sm text-charcoal/80 font-latin">
         {chapters.map((c) => (
           <li>
-            <a href={`?topic=${c.id}`} class="hover:text-brand-700 dark:hover:text-brand-300">
+            <a href={lessonHref(c.id)} class="hover:text-brand-700 dark:hover:text-brand-300">
               <span class="text-charcoal/70">{c.short}: </span>
               <span lang="sa" class="font-sanskrit font-semibold text-charcoal">{c.title}</span>
               <span class="text-charcoal/70"> — {c.summary}</span>
